@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>聴力検査案内</title>
+<style>
+body {
+  margin: 0;
+  background: white;
+  color: #0b3d2e;
+  font-family: "Meiryo", sans-serif;
+  overflow: hidden;
+}
+
+/* 受付中でも時計を最前面に */
+.top {
+  position: relative;
+  z-index: 10002;
+}
+
+/* 上段 */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 40px;
+  border-bottom: 3px solid #0b3d2e;
+  font-size: 60px;
+  font-weight: bold;
+}
+
+/* 中央 */
+.center-title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: 90%;
+  white-space: nowrap;
+}
+
+/* 時刻 */
+.time {
+  font-size: 50px;
+}
+
+/* メイン */
+.current {
+  font-size: 95px;
+  font-weight: bold;
+  transition: all 0.3s ease;
+}
+
+/* 行き先 */
+.destination {
+  font-size: 38px;
+  margin-top: 10px;
+  white-space: nowrap;
+}
+
+/* サブ */
+
+.sub {
+  font-size: 45px;   /* ←これに変更 */
+  margin-top: 20px;
+  font-weight: bold;
+}
+
+/* フェード点滅 */
+@keyframes fadeBlink {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.flash {
+  animation: fadeBlink 0.6s ease-in-out 2;
+}
+
+/* 受付 */
+#overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 100px);
+  background: white;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 9998;
+}
+
+.overlay-text {
+  font-size: 120px;
+  font-weight: bold;
+  letter-spacing: 15px;
+}
+
+/* テロップ */
+.ticker {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 100px;
+  background: #0b3d2e;
+  color: white;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+/* 下の段のスクロール速度指定 */
+.ticker-text {
+  white-space: nowrap;
+  padding-left: 100%;
+  font-size: 38px;
+  animation: scroll 40s linear infinite;
+}
+
+@keyframes scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+
+
+/* ▼追加：タッチパネル */
+#controlPanel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0,0,0,0.2);
+  z-index: 10001;
+}
+
+.panel-box {
+  background: white;
+  padding: 30px;
+  border-radius: 20px;
+  text-align: center;
+}
+
+.panel-title {
+  font-size: 40px;
+  margin-bottom: 20px;
+  font-weight: bold;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 80px);
+  gap: 15px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.pbtn {
+  width: 80px;
+  height: 80px;
+  background: #0b3d2e;
+  color: white;
+  font-size: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.pbtn.active {
+  background: #1f7a5c;
+}
+
+.panel-actions {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+
+#applyBtn, #closeBtn {
+  padding: 10px 30px;
+  font-size: 30px;
+  background: #0b3d2e;
+  color: white;
+  border-radius: 10px;
+}
+
+#toggleOverlay {
+  width: 80px;
+  height: 80px;
+  background: #0b3d2e;
+  color: white;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+#pwPanel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0,0,0,0.3);
+  z-index: 10002;
+}
+
+#pwDisplay {
+  font-size: 50px;
+  margin-bottom: 20px;
+  letter-spacing: 20px;
+}
+
+#pwClear, #pwOk {
+  width: 80px;
+  height: 80px;
+  background: #555;
+  color: white;
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>富士森高校　聴力検査会場</div>
+  <div class="time" id="clock">--:--</div>
+</div>
+
+<div class="center-title">
+  <div class="current" id="current">6組 案内中</div>
+  <div class="destination" id="destination"></div>
+  <div class="destination" id="destination"></div>
+  <div class="sub">運営生徒向けの優先案内を実施中。</div>
+  <div class="sub">ピンクの優先証（記録用紙）を提示してください。</div>
+</div>
+
+<div id="overlay">
+  <div class="overlay-text">聴力検査会場 受付</div>
+</div>
+
+<div class="ticker">
+  <div class="ticker-text">
+    ＜聴力検査へようこそ！＞こちらは聴力検査会場音楽室です。お間違えありませんか？　　　会場付近ではお静かにお願いします！　　　現在ピンクの記録用紙をもった生徒をクラス関係なく優先的に案内しております。ご理解とご協力のほどよろしくお願いいたします。　　　それでは、ご案内まで今しばらくお待ちください。 　　<Welcome to the hearing test!> The hearing test will be conducted in the music room.
+
+Are you sure you are in the correct location?
+
+Please be quiet near the testing area.
+
+Currently, students with pink record sheets are given priority for testing, regardless of their grade level. Thank you for your understanding and cooperation. Please wait until your name is called. 
+  </div>
+</div>
+
+<div id="pwPanel">
+  <div class="panel-box">
+    <div class="panel-title">パスワード入力</div>
+
+    <div id="pwDisplay">----</div>
+
+    <div class="panel-grid">
+      <div class="pbtn">1</div>
+      <div class="pbtn">2</div>
+      <div class="pbtn">3</div>
+      <div class="pbtn">4</div>
+      <div class="pbtn">5</div>
+      <div class="pbtn">6</div>
+      <div class="pbtn">7</div>
+      <div class="pbtn">8</div>
+      <div class="pbtn">9</div>
+      <div class="pbtn">0</div>
+      <div id="pwClear">C</div>
+      <div id="pwOk">OK</div>
+    </div>
+  </div>
+</div>
+
+<!-- ▼操作パネル -->
+<div id="controlPanel">
+  <div class="panel-box">
+    <div class="panel-title">クラス選択</div>
+
+    <div class="panel-grid">
+      <div class="pbtn" data-num="1">1</div>
+      <div class="pbtn" data-num="2">2</div>
+      <div class="pbtn" data-num="3">3</div>
+      <div class="pbtn" data-num="4">4</div>
+      <div class="pbtn" data-num="5">5</div>
+      <div class="pbtn" data-num="6">6</div>
+      <div class="pbtn" data-num="7">7</div>
+      <div class="pbtn" data-num="8">8</div>
+      <div id="toggleOverlay">受付表示</div>
+    </div>
+
+    <div class="panel-actions">
+      <div id="applyBtn">更新</div>
+      <div id="closeBtn">閉じる</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 時刻
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById("clock").textContent = h + ":" + m;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// 行き先
+const destinations = {
+  1: "保健室（提出）",
+  2: "地学室（眼科）",
+  3: "会議室（内科）",
+  4: "保健室（提出）",
+  5: "会議室（内科）",
+  6: "多目的ホール（視力）",
+  7: "地学室（眼科）",
+  8: "保健室（提出）"
+};
+
+// 順番
+let phase = 0;
+const phases = [
+  [6],
+  [5],
+  [3, 2],
+  [1, 4, 8]
+];
+
+let current = phases[0][0];
+
+// 表示
+function updateDisplay() {
+  document.getElementById("current").textContent = current + "組 案内中";
+
+  const dest = destinations[current] || "";
+  document.getElementById("destination").textContent =
+    dest ? current + "組 聴力検査の次は　" + dest : "";
+}
+updateDisplay();
+
+// 演出
+let isAnimating = false;
+
+function showHighlight(num) {
+  if (isAnimating) return;
+
+  isAnimating = true;
+  const el = document.getElementById("current");
+
+  el.textContent = num + "組 に変更中";
+
+  const dest = destinations[num] || "";
+  document.getElementById("destination").textContent =
+    dest ? num + "組 聴力検査の次は　" + dest : "";
+
+  el.classList.add("flash");
+
+  setTimeout(() => {
+    el.classList.remove("flash");
+    el.textContent = num + "組 案内中";
+    isAnimating = false;
+  }, 1200);
+}
+
+// フェーズ進行
+function nextPhase() {
+  if (phase < phases.length - 1) {
+    phase++;
+    current = phases[phase][0];
+    showHighlight(current);
+  }
+}
+
+// 割り込み
+let savedPhase = 0;
+let savedCurrent = current;
+let isInterrupt = false;
+
+// 受付
+let isOverlay = false;
+
+document.addEventListener("keydown", (e) => {
+
+  if (isAnimating) return;
+
+  const num = Number(e.key);
+
+  if (e.key === "b") {
+    isOverlay = !isOverlay;
+    document.getElementById("overlay").style.display =
+      isOverlay ? "flex" : "none";
+    return;
+  }
+
+  if (num >= 1 && num <= 8) {
+    if (!isInterrupt) {
+      savedPhase = phase;
+      savedCurrent = current;
+      isInterrupt = true;
+    }
+    current = num;
+    showHighlight(current);
+    return;
+  }
+
+  if (e.key === "Backspace" && isInterrupt) {
+    phase = savedPhase;
+    current = savedCurrent;
+    isInterrupt = false;
+    showHighlight(current);
+    return;
+  }
+
+  if (e.key === "Enter" && !isInterrupt) {
+    nextPhase();
+    return;
+  }
+
+});
+
+document.getElementById("toggleOverlay").onclick = () => {
+  isOverlay = !isOverlay;
+  document.getElementById("overlay").style.display =
+    isOverlay ? "flex" : "none";
+};
+
+
+// ▼タブレット操作
+let selectedNum = null;
+
+document.getElementById("clock").addEventListener("click", () => {
+  document.getElementById("controlPanel").style.display = "flex";
+});
+
+document.querySelectorAll(".pbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".pbtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedNum = Number(btn.dataset.num);
+  });
+});
+
+document.getElementById("applyBtn").onclick = () => {
+  if (selectedNum === null) return;
+
+  if (!isInterrupt) {
+    savedPhase = phase;
+    savedCurrent = current;
+    isInterrupt = true;
+  }
+
+  current = selectedNum;
+  showHighlight(current);
+
+  document.getElementById("controlPanel").style.display = "none";
+};
+
+document.getElementById("closeBtn").onclick = () => {
+  document.getElementById("controlPanel").style.display = "none";
+};
+
+const toggleBtn = document.getElementById("toggleOverlay");
+
+toggleBtn.onclick = () => {
+  isOverlay = !isOverlay;
+
+  document.getElementById("overlay").style.display =
+    isOverlay ? "flex" : "none";
+
+  // ★状態表示（ここ重要）
+  toggleBtn.textContent = isOverlay ? "受付解除" : "受付表示";
+};
+
+const PANEL_PASSWORD = "9999";
+
+let pwInput = "";
+
+// 時計タップ → パスワード画面
+document.getElementById("clock").addEventListener("click", () => {
+  pwInput = "";
+  updatePwDisplay();
+  document.getElementById("pwPanel").style.display = "flex";
+});
+
+// 数字入力
+document.querySelectorAll("#pwPanel .pbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (pwInput.length < 4) {
+      pwInput += btn.textContent;
+      updatePwDisplay();
+    }
+  });
+});
+
+// 表示更新
+function updatePwDisplay() {
+  document.getElementById("pwDisplay").textContent =
+    pwInput.padEnd(4, "-");
+}
+
+// クリア
+document.getElementById("pwClear").onclick = () => {
+  pwInput = "";
+  updatePwDisplay();
+};
+
+// OK
+document.getElementById("pwOk").onclick = () => {
+  if (pwInput === PANEL_PASSWORD) {
+    document.getElementById("pwPanel").style.display = "none";
+    document.getElementById("controlPanel").style.display = "flex";
+  } else {
+    alert("パスワードが違う");
+    pwInput = "";
+    updatePwDisplay();
+  }
+};
+
+
+
+</script>
+
+</body>
+</html>
